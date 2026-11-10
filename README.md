@@ -36,7 +36,7 @@ A self-hosted API gateway for routing AI requests through user-controlled infras
 - Hot-reloaded key configuration for file-based local operation.
 - Admin API and responsive admin web UI at `/ui`.
 - API key dashboard with create, edit, disable, delete, reveal, copy, and test actions.
-- Live LLM playground for validating a selected key against `/v1/chat/completions`.
+- Generic key tester for validating a selected key and model through `/v1/chat/completions` without adding semantic operation fields.
 - Transparent forwarding of client-owned Chat Completions messages and backend-supported response formats.
 - Model discovery through the configured backend, with optional Apfel routing for `apple-foundationmodel` when configured.
 - JSON request logging without exposing Authorization headers.
