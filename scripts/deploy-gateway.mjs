@@ -117,6 +117,10 @@ export function buildContainerCreateBody(inspect, image, revision) {
 }
 
 export function validateCloneableDockerConfiguration(inspect) {
+  if (inspect.HostConfig?.AutoRemove === true) {
+    throw new Error('Existing container uses auto-removal and cannot be retained for rollback.');
+  }
+
   const unsupportedMount = (inspect.Mounts || []).find(mount => mount.Type !== 'bind');
   if (unsupportedMount) throw new Error('Existing container has a non-bind mount that cannot be cloned safely.');
 

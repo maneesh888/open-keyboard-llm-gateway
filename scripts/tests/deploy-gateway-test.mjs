@@ -41,9 +41,17 @@ test('apply requires one environment and exact environment/revision confirmation
 test('Docker clone preflight accepts the discovered simple bridge and bind-mount shape', () => {
   assert.equal(validateCloneableDockerConfiguration({
     Mounts: [{ Type: 'bind', Destination: '/app/config/config.json', RW: false }],
-    HostConfig: { NetworkMode: 'bridge' },
+    HostConfig: { AutoRemove: false, NetworkMode: 'bridge' },
     NetworkSettings: { Networks: { bridge: { Aliases: null, Links: null, DriverOpts: null, IPAMConfig: null } } },
   }), true);
+});
+
+test('Docker clone preflight rejects auto-removal before the rollback container can be deleted', () => {
+  assert.throws(() => validateCloneableDockerConfiguration({
+    Mounts: [{ Type: 'bind', Destination: '/app/config/config.json', RW: false }],
+    HostConfig: { AutoRemove: true, NetworkMode: 'bridge' },
+    NetworkSettings: { Networks: { bridge: { Aliases: null, Links: null, DriverOpts: null, IPAMConfig: null } } },
+  }), /auto-removal/);
 });
 
 test('Docker clone preflight fails closed on anonymous volumes and extra/aliased networks', () => {
