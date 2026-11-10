@@ -71,17 +71,11 @@ Client (iPhone/OpenClaw/etc.)
 
 Optional Apfel support can route `apple-foundationmodel` requests to an Apfel OpenAI-compatible server when `APFEL_HOST` or `apfelHost` is configured. See `docs/APFEL_PORTAL_POC.md` for the PoC notes and constraints.
 
-## Screenshots
+## Admin UI
 
-The screenshots below use approved, partially redacted local captures. Do not replace them with captures that expose real API keys, admin tokens, private prompts, or server paths.
+The current admin UI uses a single **Keys** / **Tester** navigation bar. The Keys page provides **New key**, **Open in tester**, explicit copy/reveal controls, model-state labels, and a per-key action menu. The Tester runs a generic connection request and lists the pinned semantic operation catalog without adding operation fields to that request.
 
-### Admin key management
-
-<img src="docs/screenshots/llm-gateway-api-keys.png" alt="LLM Gateway admin API key management screen showing client keys, model defaults, rate limits, and admin actions." width="900">
-
-### Live request playground
-
-<img src="docs/screenshots/llm-gateway-playground.png" alt="LLM Gateway playground screen showing a live chat request and successful model response." width="900">
+Use `docs/BROWSER_SMOKE_PLAN.md` to capture sanitized, exact-head UI evidence. Do not retain screenshots that expose API keys, admin tokens, private prompts, raw model responses, or server paths, and do not use an older capture as proof of the current UI.
 
 ## Setup
 
@@ -257,7 +251,7 @@ Mount the same mode-`0600` token file read-only into the gateway and set `MODEL_
 
 Apfel service transitions remain bounded but may take up to 30 seconds end to end so a freshly loaded Apple model has time to shut down gracefully. The UI reports a safe failure if Homebrew does not complete within that limit; it never retries indefinitely.
 
-Model status uses a common setup diagnostic with a stable code, concise message, and ordered recovery steps. The UI displays these under **Setup help**. Apfel distinguishes unsupported OS/architecture, missing Homebrew, missing Apfel, missing controller configuration, and an unreachable controller. Setup commands are advisory and are never executed automatically by an admin status request.
+Model status uses a common setup diagnostic with a stable code, concise message, and ordered recovery steps. After **Refresh status**, the key's action menu displays available recovery steps with the affected model. Apfel distinguishes unsupported OS/architecture, missing Homebrew, missing Apfel, missing controller configuration, and an unreachable controller. Setup commands are advisory and are never executed automatically by an admin status request.
 
 ### 3. Admin API Endpoints
 
