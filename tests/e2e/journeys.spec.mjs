@@ -187,6 +187,8 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#pagePlayground')).toBeVisible();
     await expect(page.locator('#testerModel')).toHaveValue('fixture:model');
     await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('connection-smoke');
+    await page.locator('#testerModel').selectOption('apple-foundationmodel');
+    await expect(page.locator('#testerStatus')).toHaveText('Not run yet');
     await expect(page.getByLabel('Test case', { exact: true }).locator('option')).toContainText([
       'Connection smoke',
       'Plain-text grammar · Multi-error',
@@ -209,7 +211,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#operationCatalog')).toContainText('fix_grammar');
     await expect(page.locator('#operationCatalog')).toContainText('keyboard_suggestions');
     await page.getByRole('link', { name: 'Back to tester', exact: true }).click();
-    await expect(page.locator('#testerModel')).toHaveValue('fixture:model');
+    await expect(page.locator('#testerModel')).toHaveValue('apple-foundationmodel');
     await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('structured-operation-summarize');
     await expect(page.getByLabel('Message', { exact: true })).toHaveValue(semanticMessage);
     await expect(page.locator('#testerStatus')).toHaveText('Not run yet');

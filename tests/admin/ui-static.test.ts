@@ -109,6 +109,8 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('onchange="syncManualModel(\'tester\');clearTestResult()"');
     expect(html).toContain('function clearTestResult(){testRun++');
     expect(html).toContain('if(run!==testRun)return;');
+    expect(html).toContain('if(keyState===testerLoadedKeyState)return;');
+    expect(html).not.toContain("keyState===testerLoadedKeyState&&testerStatus.textContent!=='Not run yet'");
     // Credential material is fetched only when a test runs.
     expect(html).toContain('The full key is only fetched when the test runs.');
     expect(html).toContain("fetchPolicy:'on-test-only'");
@@ -249,10 +251,11 @@ describe('Admin UI static contract', () => {
     expect(html).not.toContain("addEventListener('scroll',()=>closeRowMenu(false),true)");
   });
 
-  it('invalidates a tester result when the selected key configuration changes', () => {
+  it('preserves tester overrides until the selected key configuration changes', () => {
     expect(html).toContain('let testerLoadedKeyState=null');
     expect(html).toContain('keyState=JSON.stringify([id,k||null])');
-    expect(html).toContain("keyState===testerLoadedKeyState&&testerStatus.textContent!=='Not run yet'");
+    expect(html).toContain('if(keyState===testerLoadedKeyState)return;');
+    expect(html).not.toContain("keyState===testerLoadedKeyState&&testerStatus.textContent!=='Not run yet'");
     expect(html).not.toContain("id===testerLoadedKey&&testerStatus.textContent!=='Not run yet'");
   });
 
