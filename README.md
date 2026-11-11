@@ -1,7 +1,7 @@
 # LLM Gateway
 
-The admin playground's read-only operation catalog comes from the pinned
-`Vendor/semantic-prompt-contract` version `3.1.1` package. This path is a checkout of a separate
+The admin tester's semantic diagnostic cases and the read-only Operations catalog come from the
+pinned `Vendor/semantic-prompt-contract` version `3.1.1` package. This path is a checkout of a separate
 repository, and the gateway repository's immutable gitlink pins it to one exact commit/version. The
 gateway owns transport, authentication, rate limits, logging, and provider routing; it preserves
 client messages and does not inject application prompt instructions.
@@ -36,7 +36,7 @@ A self-hosted API gateway for routing AI requests through user-controlled infras
 - Hot-reloaded key configuration for file-based local operation.
 - Admin API and responsive admin web UI at `/ui`.
 - API key dashboard with create, edit, disable, delete, reveal, copy, and test actions.
-- Generic key tester for validating a selected key and model through `/v1/chat/completions` without adding semantic operation fields.
+- Key tester for validating a selected key and model through `/v1/chat/completions` with a connection smoke, pinned semantic diagnostic cases, and custom messages.
 - Transparent forwarding of client-owned Chat Completions messages and backend-supported response formats.
 - Model discovery through the configured backend, with optional Apfel routing for `apple-foundationmodel` when configured.
 - JSON request logging without exposing Authorization headers.
@@ -73,7 +73,7 @@ Optional Apfel support can route `apple-foundationmodel` requests to an Apfel Op
 
 ## Admin UI
 
-The current admin UI uses a single **Keys** / **Tester** navigation bar. The Keys page provides **New key**, **Open in tester**, explicit copy/reveal controls, model-state labels, and a per-key action menu. The Tester runs a generic connection request and lists the pinned semantic operation catalog without adding operation fields to that request.
+The current admin UI uses a single **Keys** / **Tester** / **Operations** navigation bar. The Keys page provides **New key**, **Open in tester**, explicit copy/reveal controls, model-state labels, and a per-key action menu. The Tester offers a connection smoke, test cases from the pinned generated contract adapter, and a custom-message option. The separate Operations page lists the pinned semantic operation catalog without replacing the tester's current selection.
 
 Use `docs/BROWSER_SMOKE_PLAN.md` to capture sanitized, exact-head UI evidence. Do not retain screenshots that expose API keys, admin tokens, private prompts, raw model responses, or server paths, and do not use an older capture as proof of the current UI.
 
@@ -209,10 +209,10 @@ The UI supports:
 - separate key enablement and model runtime status; an enabled key does not claim that its model works
 - automatic and manual bounded model checks that do not send inference requests
 - capability-based start/stop controls for local Ollama models and an authenticated macOS Apfel service controller for Docker deployments
-- responsive **Keys** and **Tester** navigation
+- responsive **Keys**, **Tester**, and **Operations** navigation
 - connection tests using the selected key and model through **Run test**
-- a generic connection test with editable system and user messages
-- a read-only operations catalog whose **Sent as** column maps semantic operation IDs to keyboard application request IDs
+- a visible **Test case** selector with a connection smoke, contract-generated semantic cases, and editable custom messages
+- a separate read-only **Operations** page whose **Sent as** column maps semantic operation IDs to keyboard application request IDs
 - diagnostics for status, latency, selected key, request shape, and failure classification
 
 Model checks use provider metadata only: Ollama catalog/loaded-model APIs or Apfel `/health`. Labels such as **Not loaded, loads on first use**, **Cloud, not tested**, or **On-device, ready** therefore do not prove credentials, entitlement, billing, network egress, response quality, or live inference. Use **Open in tester**, then **Run test**, when that stronger proof is needed; the test can consume provider tokens or incur cost.

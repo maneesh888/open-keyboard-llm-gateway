@@ -186,21 +186,56 @@ for (const width of [1280, 390]) {
     await row.getByRole('button', { name: 'Open in tester', exact: true }).click();
     await expect(page.locator('#pagePlayground')).toBeVisible();
     await expect(page.locator('#testerModel')).toHaveValue('fixture:model');
+    await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('connection-smoke');
+    await expect(page.getByLabel('Test case', { exact: true }).locator('option')).toContainText([
+      'Connection smoke',
+      'Plain-text grammar · Multi-error',
+      'Plain-text grammar · Complex spell-fix',
+      'Plain-text grammar · Clean/no issue',
+      'Structured operation · Summarize',
+      'Structured operation · Rewrite',
+      'Structured operation · Translate to Dutch',
+      'Custom message',
+    ]);
+    await page.getByLabel('Test case', { exact: true }).selectOption('structured-operation-summarize');
+    const semanticSystem = await page.getByLabel('System prompt', { exact: true }).inputValue();
+    const semanticMessage = await page.getByLabel('Message', { exact: true }).inputValue();
+    expect(semanticSystem.length).toBeGreaterThan(0);
+    expect(semanticMessage.length).toBeGreaterThan(0);
+    await page.getByRole('link', { name: 'View operations', exact: true }).click();
+    await expect(page.locator('#pageOperations')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Operations', exact: true })).toBeVisible();
     await expect(page.locator('#operationCatalogVersion')).toHaveText('Contract 3.1.1');
     await expect(page.locator('#operationCatalog')).toContainText('fix_grammar');
     await expect(page.locator('#operationCatalog')).toContainText('keyboard_suggestions');
+    await page.getByRole('link', { name: 'Back to tester', exact: true }).click();
+    await expect(page.locator('#testerModel')).toHaveValue('fixture:model');
+    await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('structured-operation-summarize');
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue(semanticMessage);
     await expect(page.locator('#testerStatus')).toHaveText('Not run yet');
+    await page.getByRole('button', { name: 'Run test', exact: true }).click();
+    await expect(page.locator('#testerStatus')).toHaveText('Passed');
+    const semanticCall = gateway.state.chatCalls.at(-1);
+    expect(semanticCall.messages).toEqual([
+      { role: 'system', content: semanticSystem },
+      { role: 'user', content: semanticMessage },
+    ]);
+    expect(semanticCall.operation).toBe('summarize');
+    expect(semanticCall.input_text).toBeTruthy();
+    expect(semanticCall.response_format).toEqual({ type: 'json_object' });
+    await page.getByLabel('Message', { exact: true }).fill(messages[0].content);
+    await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('custom-message');
     await page.locator('#testerSystemDetails summary').click();
     await page.getByLabel('System prompt', { exact: true }).fill('');
-    await page.getByLabel('Message', { exact: true }).fill(messages[0].content);
+    await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('custom-message');
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
     await expect(page.locator('#testerStatus')).toHaveText('Passed');
     await expect(page.locator('#chatLog')).toContainText('Fixture answer');
-    expect(gateway.state.chatCalls.at(-1).messages).toEqual(messages);
-    expect(gateway.state.chatCalls.at(-1)).not.toHaveProperty('operation');
-    expect(gateway.state.chatCalls.at(-1)).not.toHaveProperty('input_text');
-    expect(gateway.state.chatCalls.at(-1)).not.toHaveProperty('response_format');
+    const customCall = gateway.state.chatCalls.at(-1);
+    expect(customCall.messages).toEqual(messages);
+    expect(customCall).not.toHaveProperty('operation');
+    expect(customCall).not.toHaveProperty('input_text');
+    expect(customCall).not.toHaveProperty('response_format');
     expect(gateway.state.credentialForwarded).toBe(false);
     gateway.state.mode = 'offline';
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
@@ -214,6 +249,10 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#testerStatus')).toHaveText('Not run yet');
     await expect(page.locator('#chatLog')).not.toContainText('Fixture answer');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.goBack();
+    await expect(page.locator('#pageOperations')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#pagePlayground')).toBeVisible();
     await page.goBack();
     await expect(page.locator('#pageKeys')).toBeVisible();
   });

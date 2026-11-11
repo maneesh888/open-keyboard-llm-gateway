@@ -4,6 +4,10 @@ import { join } from 'path';
 
 const html = readFileSync(join(process.cwd(), 'public/admin/index.html'), 'utf-8');
 const playgroundLogic = readFileSync(join(process.cwd(), 'public/admin/playground.js'), 'utf-8');
+const semanticAdapter = readFileSync(
+  join(process.cwd(), 'Vendor/semantic-prompt-contract/adapters/browser/semanticPromptContract.generated.js'),
+  'utf-8',
+);
 
 describe('Admin UI static contract', () => {
   it('includes responsive mobile card markers', () => {
@@ -64,11 +68,13 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('clearSession();dashboardScreen.classList.remove');
   });
 
-  it('exposes the key tester as a generic connection test with clear result states', () => {
+  it('exposes contract-owned test cases, custom messages, and clear result states', () => {
     expect(html).toContain('data-page="playground"');
     expect(html).toContain('id="testerKey"');
     expect(html).toContain('id="testerModel"');
     expect(html).toContain('id="testerModelManual"');
+    expect(html).toContain('<label for="testerTestCase">Test case</label>');
+    expect(html).toContain('id="testerTestCase"');
     expect(html).toContain('<label for="testerPrompt">Message</label>');
     expect(html).toContain('id="testerSystemPrompt"');
     expect(html).toContain('<summary>System prompt</summary>');
@@ -76,19 +82,23 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('function setTesterModel(value)');
     expect(html).toContain('function syncTesterModelForKey()');
     expect(html).toContain("(key default)");
+    expect(html).toContain('<script src="/ui/semantic-prompt-contract.js"></script>');
     expect(html).toContain('<script src="/ui/playground.js"></script>');
-    expect(html).not.toContain('id="testerPromptPreset"');
-    expect(html).not.toContain('Test preset');
-    expect(html).toContain("const CONNECTION_SYSTEM_PROMPT='");
-    expect(html).toContain("CONNECTION_USER_MESSAGE='Reply with: connection ok'");
-    expect(html).toContain('function setConnectionTestDefaults()');
-    expect(html).toContain('setConnectionTestDefaults();');
-    expect(html).toContain('It adds no semantic operation or structured response request.');
-    expect(html).not.toContain('SemanticPromptContractBrowser');
-    expect(html).not.toContain('gatewayPromptPresets');
-    expect(html).not.toContain('OpenKeyboardCore · ');
-    expect(html).not.toContain('Live harness · ');
-    expect(html).not.toContain("id:'fix-grammar'");
+    expect(html).toContain("const DEFAULT_TEST_CASE='connection-smoke',CUSTOM_TEST_CASE='custom-message'");
+    expect(html).toContain('globalThis.SemanticPromptContractBrowser');
+    expect(html).toContain('semanticContract?.gatewayPromptPresets||[]');
+    expect(html).toContain('function populateTestCases()');
+    expect(html).toContain('function applyTestCase(id,opts={})');
+    expect(html).toContain('function markTestCaseModified()');
+    expect(html).toContain('testerTestCase.value=CUSTOM_TEST_CASE;clearTestResult()');
+    expect(html).toContain('populateTestCases();');
+    expect(html).toContain('...(testDefinition?.request||{})');
+    expect(html).toContain('Custom message sends only the messages shown.');
+    expect(semanticAdapter).toContain('Generated from contracts/*.json');
+    expect(semanticAdapter).toContain('"contractVersion":"3.1.1"');
+    expect(semanticAdapter).toContain('Plain-text grammar · Multi-error');
+    expect(semanticAdapter).toContain('Structured operation · Summarize');
+    expect(semanticAdapter).toContain('Structured operation · Translate to Dutch');
     // Result states: not run, loading, success, failure and recovery stay distinct.
     expect(html).toContain("titles={idle:'Not run yet',running:'Testing…',ok:'Passed',fail:'Failed'}");
     expect(html).toContain('id="testerRecovery"');
@@ -108,8 +118,8 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('fullKeyFetched');
     expect(html).toContain("role:'system'");
     expect(html).toContain('messageRoles:body.messages.map');
-    expect(html).toContain("testType:'connection-smoke'");
-    expect(html).not.toContain('promptPreset:preset');
+    expect(html).toContain('testCase:selectedTestCase');
+    expect(html).toContain('contractVersion:testDefinition?.contractVersion||null');
     expect(html).toContain('systemPromptLength:systemPrompt.length');
     expect(html).toContain("fetch('/v1/chat/completions'");
     expect(html).toContain("endpoint:'/v1/chat/completions'");
@@ -127,6 +137,7 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('class="topbar"');
     expect(html).toContain(`onclick="navigateTo('keys')"`);
     expect(html).toContain(`onclick="navigateTo('playground')"`);
+    expect(html).toContain(`onclick="navigateTo('operations')"`);
     expect(html).toContain('class="signout" onclick="logout()">Sign out</button>');
     expect(html).not.toContain('id="sidebar"');
     expect(html).not.toContain('id="drawerToggle"');
@@ -139,8 +150,11 @@ describe('Admin UI static contract', () => {
     expect(html).not.toContain('← API Keys');
   });
 
-  it('lists semantic and keyboard operation identifiers without runnable semantic presets', () => {
-    expect(html).toContain('<h2 id="operationCatalogTitle">Operations</h2>');
+  it('lists semantic and keyboard operation identifiers on a separate page', () => {
+    expect(html).toContain('id="pageOperations"');
+    expect(html).toContain('<h1 id="operationCatalogTitle">Operations</h1>');
+    expect(html).toContain('href="#operations">View operations</a>');
+    expect(html).toContain('href="#playground">Back to tester</a>');
     expect(html).toContain('read only, from the pinned semantic contract');
     expect(html).toContain('id="operationCatalog"');
     expect(html).toContain('id="operationCatalogVersion"');
@@ -150,10 +164,8 @@ describe('Admin UI static contract', () => {
     expect(html).toContain("function operationCountLabel(count){return `${count} operation${count===1?'':'s'}`}");
     expect(html).toContain('function renderSemanticOperations(catalog)');
     expect(html).toContain('function loadSemanticOperations()');
-    expect(html).not.toContain('<script src="/ui/semantic-prompt-contract.js"></script>');
     expect(html).not.toContain('Structured operation ·');
     expect(html).not.toContain('Plain-text grammar ·');
-    expect(html).not.toContain('response_format');
   });
 
 
@@ -162,6 +174,7 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('isLoginRoute');
     expect(html).toContain('function safeDecodeRoutePart(v)');
     expect(html).toContain('decodeURIComponent(v)');
+    expect(html).toContain("page==='playground'||page==='operations'||page==='keys'");
     expect(html).toContain('keyId:page===\'playground\'&&parts[1]?safeDecodeRoutePart(parts[1]):null');
     expect(html).toContain("const loginRoute=parseRoute();if(loginRoute.needsNormalize||loginRoute.isLoginRoute)history.replaceState(null,'',routeFor('keys'))");
     expect(html).toContain("if(route.needsNormalize&&authToken)history.replaceState(null,'',routeFor(route.page,route.keyId))");

@@ -10,8 +10,9 @@ The shipping UI is served publicly at `/ui`; administrative data and actions req
 | Manage client access | Create, inspect, edit, disable/enable and delete keys; edit preserves the credential. Reveal/copy only on explicit action; list responses conceal full keys. Destructive actions permit cancellation. |
 | Choose a model | Preserve configured model identity and explain manual selection. Keep client key enablement, provider availability, loaded model state and successful inference distinct. |
 | Model controls and setup | Status checks perform no inference or automatic setup command. Start/stop only supported configured controls; safe diagnostics explain real next steps. |
-| Test a key and inspect operations | Key-row handoff selects the intended key/model. Credential fetch is deferred until needed. The live test remains generic and adds no semantic operation fields. Visible states distinguish not run, loading, success, failure and recovery. A read-only catalog lists semantic operation IDs and their keyboard application request IDs from the pinned contract. Production messages pass through unchanged. |
-| Navigate and read | Desktop and narrow layouts keep actions reachable; labels, focus, navigation and state announcements are understandable. User-visible wording stays consistent across the journey. |
+| Test a key | Key-row handoff selects the intended key/model. Credential fetch is deferred until needed. The tester lists a gateway-owned connection smoke, contract-generated semantic diagnostic cases, and a custom-message option. Selecting a generated case uses its exact messages and request fields; editing either message switches to custom and removes semantic request fields. Visible states distinguish not run, loading, success, failure and recovery. Production client messages pass through unchanged. |
+| Inspect operations | A separate Operations page lists semantic operation IDs and their keyboard application request IDs from the pinned contract. The tester links to it without losing the selected key, model, test case, or edited messages. |
+| Navigate and read | Desktop and narrow layouts keep actions reachable; labels, focus, navigation, browser history and state announcements are understandable. User-visible wording stays consistent across the journey. |
 
 ## Content and proof
 

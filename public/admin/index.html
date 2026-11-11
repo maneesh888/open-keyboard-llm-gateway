@@ -36,6 +36,8 @@
     .btn-primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
     .btn-danger{border-color:var(--danger);background:var(--danger);color:#fff;font-weight:600}
     .btn-danger:hover{background:#951c22}
+    .text-link{color:var(--accent);font-size:13px;font-weight:500;text-decoration:none}
+    .text-link:hover{text-decoration:underline}
     .btn-sm{min-height:36px;padding:0 12px;font-size:13px}
     .icon-btn{width:36px;height:36px;display:inline-grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
     .icon-btn:hover{background:var(--line-2);color:var(--text)}
@@ -211,6 +213,7 @@
         <nav class="nav" aria-label="Admin sections">
           <button type="button" class="nav-link active" data-page="keys" onclick="navigateTo('keys')">Keys</button>
           <button type="button" class="nav-link" data-page="playground" onclick="navigateTo('playground')">Tester</button>
+          <button type="button" class="nav-link" data-page="operations" onclick="navigateTo('operations')">Operations</button>
         </nav>
         <button type="button" class="signout" onclick="logout()">Sign out</button>
       </div>
@@ -226,7 +229,7 @@
       </section>
 
       <section id="pagePlayground" class="page" aria-labelledby="testerTitle">
-        <div class="page-head"><h1 id="testerTitle">Test a key</h1></div>
+        <div class="page-head"><h1 id="testerTitle">Test a key</h1><a class="text-link" href="#operations">View operations</a></div>
         <div class="tester-layout">
           <form class="card tester-form" id="testerForm" onsubmit="event.preventDefault();sendTestMessage()">
             <div class="field"><label for="testerKey">Key</label><select id="testerKey" onchange="loadTesterKey()"><option value="">Load keys first…</option></select></div>
@@ -235,13 +238,18 @@
               <select id="testerModel" onchange="syncManualModel('tester');clearTestResult()"></select>
               <input class="hidden" id="testerModelManual" placeholder="Type a model name" aria-label="Custom model name" oninput="clearTestResult()">
             </div>
-            <div class="field"><label for="testerPrompt">Message</label><textarea id="testerPrompt" rows="3"></textarea></div>
+            <div class="field">
+              <label for="testerTestCase">Test case</label>
+              <select id="testerTestCase" onchange="applyTestCase(this.value,{clearResult:true})"></select>
+              <p class="hint" id="testerTestCaseHint">Semantic cases come from the pinned contract. Editing their messages switches to Custom message.</p>
+            </div>
+            <div class="field"><label for="testerPrompt">Message</label><textarea id="testerPrompt" rows="3" oninput="markTestCaseModified()"></textarea></div>
             <details id="testerSystemDetails">
               <summary>System prompt</summary>
-              <textarea id="testerSystemPrompt" rows="3" aria-label="System prompt" style="margin-top:8px"></textarea>
+              <textarea id="testerSystemPrompt" rows="3" aria-label="System prompt" style="margin-top:8px" oninput="markTestCaseModified()"></textarea>
             </details>
             <button type="submit" class="btn btn-primary" id="testerRun">Run test</button>
-            <p class="hint">Sends only these messages to <code>/v1/chat/completions</code>. It adds no semantic operation or structured response request.</p>
+            <p class="hint">Sends the selected case to <code>/v1/chat/completions</code>. Custom message sends only the messages shown.</p>
           </form>
 
           <section class="card tester-result" aria-labelledby="testerStatus" aria-live="polite" id="testerResult">
@@ -256,8 +264,12 @@
           </section>
         </div>
 
-        <section class="card" aria-labelledby="operationCatalogTitle">
-          <div class="ops-head"><h2 id="operationCatalogTitle">Operations</h2><span class="hint"><span id="operationCatalogVersion">Loading contract…</span> · read only, from the pinned semantic contract</span></div>
+      </section>
+
+      <section id="pageOperations" class="page" aria-labelledby="operationCatalogTitle">
+        <div class="page-head"><div><h1 id="operationCatalogTitle">Operations</h1><p class="hint">Read-only operation IDs from the pinned semantic contract.</p></div><a class="text-link" href="#playground">Back to tester</a></div>
+        <section class="card" aria-labelledby="operationsTableTitle">
+          <div class="ops-head"><h2 id="operationsTableTitle">Published operations</h2><span class="hint"><span id="operationCatalogVersion">Loading contract…</span> · read only, from the pinned semantic contract</span></div>
           <div id="operationCatalog" class="table-wrap"><p class="ops-empty">Loading operations…</p></div>
         </section>
       </section>
@@ -310,20 +322,30 @@
   </form>
 </dialog>
 
+<script src="/ui/semantic-prompt-contract.js"></script>
 <script src="/ui/playground.js"></script>
 <script>
 let authToken=null, editingKeyId=null, cachedKeys=[], fullKeys={}, availableModels=[], modelStatuses={}, revealedKeys=new Set(), testRun=0;
 const AUTH_STORAGE_KEY='llmGatewayAdminSession';
-const CONNECTION_SYSTEM_PROMPT='You are a concise assistant. Reply with one short sentence to confirm the key and model are working.',CONNECTION_USER_MESSAGE='Reply with: connection ok';
+const DEFAULT_TEST_CASE='connection-smoke',CUSTOM_TEST_CASE='custom-message';
+const semanticContract=globalThis.SemanticPromptContractBrowser;
+const testCases=[
+  {id:DEFAULT_TEST_CASE,label:'Connection smoke',system:'You are a concise assistant. Reply with one short sentence to confirm the key and model are working.',user:'Reply with: connection ok',request:{}},
+  ...(semanticContract?.gatewayPromptPresets||[]),
+  {id:CUSTOM_TEST_CASE,label:'Custom message',system:'',user:'',request:{}},
+];
 const {CUSTOM_MODEL_VALUE,modelSelectionForKey,resolveSelectedModel,classifyPlaygroundError}=globalThis.AdminPlaygroundLogic;
 const byId=id=>document.getElementById(id);
-const loginScreen=byId('loginScreen'),dashboardScreen=byId('dashboardScreen'),loginError=byId('loginError'),dashboardError=byId('dashboardError'),dashboardSuccess=byId('dashboardSuccess'),loginForm=byId('loginForm'),username=byId('username'),password=byId('password'),togglePassword=byId('togglePassword'),keyCount=byId('keyCount'),keysTableContainer=byId('keysTableContainer'),rowMenu=byId('rowMenu'),keyModal=byId('keyModal'),keyForm=byId('keyForm'),keyFormError=byId('keyFormError'),modalTitle=byId('modalTitle'),modalSubtitle=byId('modalSubtitle'),keySubmitButton=byId('keySubmitButton'),keyName=byId('keyName'),keyOwner=byId('keyOwner'),keyDescription=byId('keyDescription'),keyRateLimit=byId('keyRateLimit'),keyBurstAllowance=byId('keyBurstAllowance'),keyModel=byId('keyModel'),keyModelManual=byId('keyModelManual'),keyEffort=byId('keyEffort'),keyMaxTokens=byId('keyMaxTokens'),keyTemperature=byId('keyTemperature'),keyEnabled=byId('keyEnabled'),confirmDialog=byId('confirmDialog'),testerKey=byId('testerKey'),testerModel=byId('testerModel'),testerModelManual=byId('testerModelManual'),testerSystemPrompt=byId('testerSystemPrompt'),testerPrompt=byId('testerPrompt'),testerRun=byId('testerRun'),testerStatus=byId('testerStatus'),testerMeta=byId('testerMeta'),testerProgress=byId('testerProgress'),testerRecovery=byId('testerRecovery'),chatLog=byId('chatLog'),diagnostics=byId('diagnostics'),operationCatalog=byId('operationCatalog'),operationCatalogVersion=byId('operationCatalogVersion');
+const loginScreen=byId('loginScreen'),dashboardScreen=byId('dashboardScreen'),loginError=byId('loginError'),dashboardError=byId('dashboardError'),dashboardSuccess=byId('dashboardSuccess'),loginForm=byId('loginForm'),username=byId('username'),password=byId('password'),togglePassword=byId('togglePassword'),keyCount=byId('keyCount'),keysTableContainer=byId('keysTableContainer'),rowMenu=byId('rowMenu'),keyModal=byId('keyModal'),keyForm=byId('keyForm'),keyFormError=byId('keyFormError'),modalTitle=byId('modalTitle'),modalSubtitle=byId('modalSubtitle'),keySubmitButton=byId('keySubmitButton'),keyName=byId('keyName'),keyOwner=byId('keyOwner'),keyDescription=byId('keyDescription'),keyRateLimit=byId('keyRateLimit'),keyBurstAllowance=byId('keyBurstAllowance'),keyModel=byId('keyModel'),keyModelManual=byId('keyModelManual'),keyEffort=byId('keyEffort'),keyMaxTokens=byId('keyMaxTokens'),keyTemperature=byId('keyTemperature'),keyEnabled=byId('keyEnabled'),confirmDialog=byId('confirmDialog'),testerKey=byId('testerKey'),testerModel=byId('testerModel'),testerModelManual=byId('testerModelManual'),testerTestCase=byId('testerTestCase'),testerTestCaseHint=byId('testerTestCaseHint'),testerSystemPrompt=byId('testerSystemPrompt'),testerPrompt=byId('testerPrompt'),testerRun=byId('testerRun'),testerStatus=byId('testerStatus'),testerMeta=byId('testerMeta'),testerProgress=byId('testerProgress'),testerRecovery=byId('testerRecovery'),chatLog=byId('chatLog'),diagnostics=byId('diagnostics'),operationCatalog=byId('operationCatalog'),operationCatalogVersion=byId('operationCatalogVersion');
 const escapeHtml=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const ICON_COPY='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';
 const ICON_MORE='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 
 /* ---------- Operations catalog ---------- */
-function setConnectionTestDefaults(){testerSystemPrompt.value=CONNECTION_SYSTEM_PROMPT;testerPrompt.value=CONNECTION_USER_MESSAGE}
+function testCase(id){return testCases.find(item=>item.id===id)||testCases.find(item=>item.id===DEFAULT_TEST_CASE)}
+function populateTestCases(){testerTestCase.innerHTML=testCases.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join('');if(!semanticContract?.gatewayPromptPresets?.length)testerTestCaseHint.textContent='Semantic test cases are unavailable. Reload after checking the pinned contract.';applyTestCase(DEFAULT_TEST_CASE)}
+function applyTestCase(id,opts={}){const item=testCase(id);if(!item)return;testerTestCase.value=item.id;testerSystemPrompt.value=item.system||'';testerPrompt.value=item.user||'';if(opts.clearResult)clearTestResult()}
+function markTestCaseModified(){testerTestCase.value=CUSTOM_TEST_CASE;clearTestResult()}
 function operationGroupLabel(id){const label=String(id||'operations').split('-').join(' ');return label[0].toUpperCase()+label.slice(1)}
 function operationCountLabel(count){return `${count} operation${count===1?'':'s'}`}
 function renderSemanticOperations(catalog){
@@ -458,7 +480,7 @@ async function deleteKey(id){const k=cachedKeys.find(x=>x.id===id);const ok=awai
 
 /* ---------- Routing ---------- */
 function safeDecodeRoutePart(v){try{return decodeURIComponent(v)}catch{return v}}
-function parseRoute(){const raw=(location.hash||'#keys').slice(1).replace(/^\//,'');const parts=raw.split('/').filter(Boolean),page=parts[0],isKnown=page==='playground'||page==='keys'||page==='login';return {page:page==='playground'||page==='keys'?page:'keys',keyId:page==='playground'&&parts[1]?safeDecodeRoutePart(parts[1]):null,isLoginRoute:page==='login',needsNormalize:!isKnown}}
+function parseRoute(){const raw=(location.hash||'#keys').slice(1).replace(/^\//,'');const parts=raw.split('/').filter(Boolean),page=parts[0],isKnown=page==='playground'||page==='operations'||page==='keys'||page==='login';return {page:page==='playground'||page==='operations'||page==='keys'?page:'keys',keyId:page==='playground'&&parts[1]?safeDecodeRoutePart(parts[1]):null,isLoginRoute:page==='login',needsNormalize:!isKnown}}
 function routeFor(page,keyId){return '#'+page+(keyId?'/'+encodeURIComponent(keyId):'')}
 function navigateTo(page,keyId){const next=routeFor(page,keyId);if(location.hash!==next)history.pushState(null,'',next);applyRoute()}
 function showPage(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));byId('page'+page[0].toUpperCase()+page.slice(1)).classList.add('active');document.querySelectorAll('.nav-link').forEach(b=>{const active=b.dataset.page===page;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')})}
@@ -477,12 +499,12 @@ async function loadTesterKey(){const id=testerKey.value;if(id&&location.hash!=='
 async function refreshPlayground(){await Promise.all([loadModels(),loadKeys(),loadSemanticOperations()])}
 function classify(status,data,err,model){return classifyPlaygroundError(status,data,err,model)}
 async function sendTestMessage(){
-  const id=testerKey.value,k=cachedKeys.find(x=>x.id===id),selectedModel=testerSelectedModel(),systemPrompt=testerSystemPrompt.value.trim(),prompt=testerPrompt.value.trim();
+  const id=testerKey.value,k=cachedKeys.find(x=>x.id===id),selectedModel=testerSelectedModel(),selectedTestCase=testerTestCase.value,testDefinition=testCase(selectedTestCase),systemPrompt=testerSystemPrompt.value.trim(),prompt=testerPrompt.value.trim();
   if(!id)return setResult('idle',{body:'Choose a key first.'});
   if(k&&k.enabled===false)return setResult('fail',{body:'Selected key is disabled. Enable it on the Keys page before testing.'});
   if(!selectedModel)return setResult('idle',{body:'Choose a model, or pick Custom and type its name.'});
   if(!prompt)return setResult('idle',{body:'Enter a message to send.'});
-  const run=++testRun,messages=[...(systemPrompt?[{role:'system',content:systemPrompt}]:[]),{role:'user',content:prompt}],body={model:selectedModel,messages,stream:false};
+  const run=++testRun,messages=[...(systemPrompt?[{role:'system',content:systemPrompt}]:[]),{role:'user',content:prompt}],body={model:selectedModel,messages,stream:false,...(testDefinition?.request||{})};
   setResult('running',{meta:selectedModel,busy:true});
   const started=performance.now();
   try{
@@ -494,12 +516,12 @@ async function sendTestMessage(){
     if(run!==testRun)return;
     const content=data.choices?.[0]?.message?.content||data.message?.content||'The gateway returned an empty response.';
     setResult('ok',{meta:`${r.status} · ${ms} ms · ${body.model}`,body:content,bodyClass:''});
-    diagnostics.textContent=JSON.stringify({result:'success',status:r.status,latencyMs:ms,model:body.model,keyId:id,testType:'connection-smoke',fullKeyFetched:true,endpoint:'/v1/chat/completions',messageRoles:body.messages.map(m=>m.role),systemPromptLength:systemPrompt.length,userMessageLength:prompt.length,requestFields:Object.keys(body)},null,2);
+    diagnostics.textContent=JSON.stringify({result:'success',status:r.status,latencyMs:ms,model:body.model,keyId:id,testCase:selectedTestCase,contractVersion:testDefinition?.contractVersion||null,fullKeyFetched:true,endpoint:'/v1/chat/completions',messageRoles:body.messages.map(m=>m.role),systemPromptLength:systemPrompt.length,userMessageLength:prompt.length,requestFields:Object.keys(body)},null,2);
   }catch(e){
     if(run!==testRun)return;
     const ms=Math.round(performance.now()-started),reason=classify(e.status,e.data,e,body.model);
     setResult('fail',{meta:`${e.status||'network'} · ${body.model}`,body:reason,bodyClass:'error',recovery:true});
-    diagnostics.textContent=JSON.stringify({result:'failed',classification:reason,status:e.status||'network',latencyMs:ms,model:body.model,keyId:id,testType:'connection-smoke',fullKeyFetched:Boolean(fullKeys[id]),endpoint:'/v1/chat/completions',messageRoles:body.messages.map(m=>m.role),systemPromptLength:systemPrompt.length,userMessageLength:prompt.length,requestFields:Object.keys(body),error:e.message,details:e.data||null},null,2);
+    diagnostics.textContent=JSON.stringify({result:'failed',classification:reason,status:e.status||'network',latencyMs:ms,model:body.model,keyId:id,testCase:selectedTestCase,contractVersion:testDefinition?.contractVersion||null,fullKeyFetched:Boolean(fullKeys[id]),endpoint:'/v1/chat/completions',messageRoles:body.messages.map(m=>m.role),systemPromptLength:systemPrompt.length,userMessageLength:prompt.length,requestFields:Object.keys(body),error:e.message,details:e.data||null},null,2);
   }
 }
 
@@ -509,7 +531,7 @@ const toastTimers={};
 function showError(id,msg){const el=byId(id);el.textContent=msg;el.classList.add('show');clearTimeout(toastTimers[id]);toastTimers[id]=setTimeout(()=>el.classList.remove('show'),7000)}
 function showSuccess(msg){dashboardSuccess.textContent=msg;dashboardSuccess.classList.add('show');clearTimeout(toastTimers.success);toastTimers.success=setTimeout(()=>dashboardSuccess.classList.remove('show'),5000)}
 
-setConnectionTestDefaults();
+populateTestCases();
 loadSemanticOperations();
 restoreSession();
 
