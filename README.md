@@ -136,7 +136,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-Safe revision-bound deployment for the Mac Docker staging gateway and the native OnePlus 7T production gateway is documented in [Gateway deployment](docs/DEPLOYMENT.md). The deployment entry point is plan-only by default and requires separate authorization plus exact target/revision confirmation before apply.
+Safe revision-bound deployment for the Mac Docker staging gateway and the native OnePlus 7T production gateway is documented in [Gateway deployment](docs/DEPLOYMENT.md). The deployment entry point is plan-only by default and requires separate authorization plus exact target/revision confirmation before apply. An explicit unmerged-branch test route is limited to the loopback Mac staging target and leaves the production `origin/main` requirement unchanged.
 
 ## Managing Keys
 
