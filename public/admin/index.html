@@ -241,9 +241,9 @@
             <div class="field">
               <label for="testerTestCase">Test case</label>
               <select id="testerTestCase" onchange="applyTestCase(this.value,{clearResult:true})"></select>
-              <p class="hint" id="testerTestCaseHint">Semantic cases come from the pinned contract. Editing their messages switches to Custom message.</p>
+              <p class="hint" id="testerTestCaseHint">Semantic cases come from the pinned contract. Editing the message switches to Custom message and clears the case's system prompt.</p>
             </div>
-            <div class="field"><label for="testerPrompt">Message</label><textarea id="testerPrompt" rows="3" oninput="markTestCaseModified()"></textarea></div>
+            <div class="field"><label for="testerPrompt">Message</label><textarea id="testerPrompt" rows="3" oninput="markTestCaseModified(this)"></textarea></div>
             <details id="testerSystemDetails">
               <summary>System prompt</summary>
               <textarea id="testerSystemPrompt" rows="3" aria-label="System prompt" style="margin-top:8px" oninput="markTestCaseModified()"></textarea>
@@ -345,7 +345,7 @@ const ICON_MORE='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentCo
 function testCase(id){return testCases.find(item=>item.id===id)||testCases.find(item=>item.id===DEFAULT_TEST_CASE)}
 function populateTestCases(){testerTestCase.innerHTML=testCases.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join('');if(!semanticContract?.gatewayPromptPresets?.length)testerTestCaseHint.textContent='Semantic test cases are unavailable. Reload after checking the pinned contract.';applyTestCase(DEFAULT_TEST_CASE)}
 function applyTestCase(id,opts={}){const item=testCase(id);if(!item)return;testerTestCase.value=item.id;testerSystemPrompt.value=item.system||'';testerPrompt.value=item.user||'';if(opts.clearResult)clearTestResult()}
-function markTestCaseModified(){testerTestCase.value=CUSTOM_TEST_CASE;clearTestResult()}
+function markTestCaseModified(field){if(field===testerPrompt&&testerSystemPrompt.value===testCase(testerTestCase.value).system)testerSystemPrompt.value='';testerTestCase.value=CUSTOM_TEST_CASE;clearTestResult()}
 function operationGroupLabel(id){const label=String(id||'operations').split('-').join(' ');return label[0].toUpperCase()+label.slice(1)}
 function operationCountLabel(count){return `${count} operation${count===1?'':'s'}`}
 function renderSemanticOperations(catalog){

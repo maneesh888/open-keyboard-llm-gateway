@@ -227,9 +227,8 @@ for (const width of [1280, 390]) {
     expect(semanticCall.response_format).toEqual({ type: 'json_object' });
     await page.getByLabel('Message', { exact: true }).fill(messages[0].content);
     await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('custom-message');
-    await page.locator('#testerSystemDetails summary').click();
-    await page.getByLabel('System prompt', { exact: true }).fill('');
-    await expect(page.getByLabel('Test case', { exact: true })).toHaveValue('custom-message');
+    // The case's system prompt sits in a collapsed section; it must not ride along.
+    await expect(page.locator('#testerSystemPrompt')).toHaveValue('');
     await page.getByRole('button', { name: 'Run test', exact: true }).click();
     await expect(page.locator('#testerStatus')).toHaveText('Passed');
     await expect(page.locator('#chatLog')).toContainText('Fixture answer');

@@ -89,7 +89,7 @@ describe('Admin UI static contract', () => {
     expect(html).toContain('semanticContract?.gatewayPromptPresets||[]');
     expect(html).toContain('function populateTestCases()');
     expect(html).toContain('function applyTestCase(id,opts={})');
-    expect(html).toContain('function markTestCaseModified()');
+    expect(html).toContain('function markTestCaseModified(field)');
     expect(html).toContain('testerTestCase.value=CUSTOM_TEST_CASE;clearTestResult()');
     expect(html).toContain('populateTestCases();');
     expect(html).toContain('...(testDefinition?.request||{})');
