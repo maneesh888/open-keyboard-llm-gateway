@@ -1,7 +1,7 @@
 # LLM Gateway
 
-The admin playground's read-only operation catalog comes from the pinned
-`Vendor/semantic-prompt-contract` version `3.1.1` package. This path is a checkout of a separate
+The admin tester's semantic diagnostic cases and the read-only Operations catalog come from the
+pinned `Vendor/semantic-prompt-contract` version `3.1.1` package. This path is a checkout of a separate
 repository, and the gateway repository's immutable gitlink pins it to one exact commit/version. The
 gateway owns transport, authentication, rate limits, logging, and provider routing; it preserves
 client messages and does not inject application prompt instructions.
@@ -36,7 +36,7 @@ A self-hosted API gateway for routing AI requests through user-controlled infras
 - Hot-reloaded key configuration for file-based local operation.
 - Admin API and responsive admin web UI at `/ui`.
 - API key dashboard with create, edit, disable, delete, reveal, copy, and test actions.
-- Live LLM playground for validating a selected key against `/v1/chat/completions`.
+- Key tester for validating a selected key and model through `/v1/chat/completions` with a connection smoke, pinned semantic diagnostic cases, and custom messages.
 - Transparent forwarding of client-owned Chat Completions messages and backend-supported response formats.
 - Model discovery through the configured backend, with optional Apfel routing for `apple-foundationmodel` when configured.
 - JSON request logging without exposing Authorization headers.
@@ -71,17 +71,11 @@ Client (iPhone/OpenClaw/etc.)
 
 Optional Apfel support can route `apple-foundationmodel` requests to an Apfel OpenAI-compatible server when `APFEL_HOST` or `apfelHost` is configured. See `docs/APFEL_PORTAL_POC.md` for the PoC notes and constraints.
 
-## Screenshots
+## Admin UI
 
-The screenshots below use approved, partially redacted local captures. Do not replace them with captures that expose real API keys, admin tokens, private prompts, or server paths.
+The current admin UI uses a single **Keys** / **Tester** / **Operations** navigation bar. The Keys page provides **New key**, **Open in tester**, explicit copy/reveal controls, model-state labels, and a per-key action menu. The Tester offers a connection smoke, test cases from the pinned generated contract adapter, and a custom-message option. The separate Operations page lists the pinned semantic operation catalog without replacing the tester's current selection.
 
-### Admin key management
-
-<img src="docs/screenshots/llm-gateway-api-keys.png" alt="LLM Gateway admin API key management screen showing client keys, model defaults, rate limits, and admin actions." width="900">
-
-### Live request playground
-
-<img src="docs/screenshots/llm-gateway-playground.png" alt="LLM Gateway playground screen showing a live chat request and successful model response." width="900">
+Use `docs/BROWSER_SMOKE_PLAN.md` to capture sanitized, exact-head UI evidence. Do not retain screenshots that expose API keys, admin tokens, private prompts, raw model responses, or server paths, and do not use an older capture as proof of the current UI.
 
 ## Setup
 
@@ -208,20 +202,20 @@ open http://localhost:8080/ui
 
 The UI supports:
 
-- key dashboard totals for total, active, and disabled keys
-- client credential management with reveal/copy controls
+- a compact key list with explicit **New key**, **Open in tester**, and overflow actions
+- client credential management with explicit reveal/copy controls
 - per-key model, token, effort, temperature, and rate-limit settings
 - enable/disable and delete actions
 - separate key enablement and model runtime status; an enabled key does not claim that its model works
 - automatic and manual bounded model checks that do not send inference requests
 - capability-based start/stop controls for local Ollama models and an authenticated macOS Apfel service controller for Docker deployments
-- responsive mobile navigation for API Keys and Playground
-- live playground tests using the selected key and model
-- a generic connection test with editable system and user messages
-- a read-only catalog mapping semantic operation IDs to keyboard application request IDs
+- responsive **Keys**, **Tester**, and **Operations** navigation
+- connection tests using the selected key and model through **Run test**
+- a visible **Test case** selector with a connection smoke, contract-generated semantic cases, and editable custom messages
+- a separate read-only **Operations** page whose **Sent as** column maps semantic operation IDs to keyboard application request IDs
 - diagnostics for status, latency, selected key, request shape, and failure classification
 
-Model checks use provider metadata only: Ollama catalog/loaded-model APIs or Apfel `/health`. An `available` or `running` badge therefore does not prove credentials, entitlement, billing, network egress, response quality, or live inference. Use **Live test** when that stronger proof is needed; the live test can consume provider tokens or incur cost.
+Model checks use provider metadata only: Ollama catalog/loaded-model APIs or Apfel `/health`. Labels such as **Not loaded, loads on first use**, **Cloud, not tested**, or **On-device, ready** therefore do not prove credentials, entitlement, billing, network egress, response quality, or live inference. Use **Open in tester**, then **Run test**, when that stronger proof is needed; the test can consume provider tokens or incur cost.
 
 `POST /admin/models/status` accepts `{ "models": ["model-id"] }` and returns status records with `inferencePerformed: false`. `POST /admin/models/start` and `POST /admin/models/stop` accept only `{ "model": "model-id" }`. They never accept a command, executable, arguments, environment, or host from the request.
 
@@ -257,7 +251,7 @@ Mount the same mode-`0600` token file read-only into the gateway and set `MODEL_
 
 Apfel service transitions remain bounded but may take up to 30 seconds end to end so a freshly loaded Apple model has time to shut down gracefully. The UI reports a safe failure if Homebrew does not complete within that limit; it never retries indefinitely.
 
-Model status uses a common setup diagnostic with a stable code, concise message, and ordered recovery steps. The UI displays these under **Setup help**. Apfel distinguishes unsupported OS/architecture, missing Homebrew, missing Apfel, missing controller configuration, and an unreachable controller. Setup commands are advisory and are never executed automatically by an admin status request.
+Model status uses a common setup diagnostic with a stable code, concise message, and ordered recovery steps. After **Refresh status**, the key's action menu displays available recovery steps with the affected model. Apfel distinguishes unsupported OS/architecture, missing Homebrew, missing Apfel, missing controller configuration, and an unreachable controller. Setup commands are advisory and are never executed automatically by an admin status request.
 
 ### 3. Admin API Endpoints
 

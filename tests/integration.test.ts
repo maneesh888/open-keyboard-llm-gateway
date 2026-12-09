@@ -71,6 +71,16 @@ describe('Integration', () => {
     expect(JSON.stringify(body)).not.toContain('gatewayPromptPresets');
   });
 
+  it('serves the pinned semantic prompt browser adapter for admin test cases', async () => {
+    const res = await app.request('/ui/semantic-prompt-contract.js');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/javascript');
+    const source = await res.text();
+    expect(source).toContain('SemanticPromptContractBrowser');
+    expect(source).toContain('"contractVersion":"3.1.1"');
+    expect(source).toContain('Structured operation · Summarize');
+  });
+
   it('serves the Admin Playground selection logic without auth', async () => {
     const res = await app.request('/ui/playground.js');
     expect(res.status).toBe(200);
