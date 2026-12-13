@@ -57,8 +57,11 @@ test('sign-in failure, keyboard access, session restore, expiry and logout', asy
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('#loginError')).toContainText('Invalid credentials');
   await page.getByLabel('Password', { exact: true }).fill('fixture-password');
+  await page.getByRole('button', { name: 'Show password', exact: true }).click();
   await page.getByLabel('Password', { exact: true }).press('Enter');
   await expect(page.locator('#pageKeys')).toBeVisible();
+  await expect(page.locator('#password')).toHaveValue('');
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password');
   await page.reload();
   await expect(page.locator('#pageKeys')).toBeVisible();
   // Deliberately expired browser session is automated regression evidence only.
@@ -67,6 +70,19 @@ test('sign-in failure, keyboard access, session restore, expiry and logout', asy
   await expect(page.locator('#loginScreen')).toBeVisible();
   await expect(page.locator('#loginError')).toContainText('Session expired');
   await signIn(page, gateway);
+  // Expire without reloading: a reload would empty the form and hide a retained password.
+  const firstKey = page.locator('tr[data-key-id]').first();
+  await expect(firstKey).toBeVisible();
+  await page.evaluate(() => { authToken = 'expired-fixture'; });
+  await rowAction(page, firstKey, 'Edit');
+  await expect(page.locator('#loginScreen')).toBeVisible();
+  await expect(page.locator('#loginError')).toContainText('Session expired');
+  await expect(page.locator('#password')).toHaveValue('');
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password');
+  await expect(page.locator('#togglePassword')).toHaveText('Show');
+  await page.getByLabel('Password', { exact: true }).fill('fixture-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.locator('#pageKeys')).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.locator('#loginScreen')).toBeVisible();
   await page.reload();
@@ -111,11 +127,20 @@ test('key lifecycle persists settings, protects credentials and revokes access',
   await expect(page.locator('#confirmDialog')).toContainText('Delete Renamed client?');
   await confirmDialog(page, 'Cancel');
   await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Open in tester', exact: true }).click();
+  await expect(page.locator('#testerKey')).toHaveValue(original.id);
+  await page.goBack();
   await rowAction(page, row, 'Delete key');
   await confirmDialog(page, 'Delete');
   await expect(row).toHaveCount(0);
   expect((await chat(gateway, { model: 'fixture:model', messages }, original.key)).status).toBe(401);
   expect(await savedKey(gateway, 'Renamed client') === undefined).toBe(true);
+  // A blank select also reports an empty value, so assert on the selected option.
+  await page.getByRole('button', { name: 'Tester', exact: true }).click();
+  await expect(page.locator('#testerKey option:checked')).toHaveText('Choose a key…');
+  await page.goForward();
+  await page.goBack();
+  await expect(page.locator('#testerKey option:checked')).toHaveText('Choose a key…');
 });
 
 test('row actions treat stored identifiers as data and stay reachable in a short viewport', async ({ page, gateway }) => {
@@ -144,6 +169,16 @@ test('row actions treat stored identifiers as data and stay reachable in a short
   await expect(page.locator('#dashboardError')).toBeVisible();
   expect(await page.evaluate(() => globalThis.reviewMarker)).toBe(false);
   expect(gateway.state.chatCalls).toHaveLength(0);
+});
+
+test('a long key name does not split the model ID', async ({ page, gateway }) => {
+  await signIn(page, gateway);
+  const row = await createKey(page, 'Long name fixture '.repeat(20).trim());
+  expect(await row.locator('.model-id').evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  })).toBe(1);
 });
 
 test('tester clears an old result after key defaults change', async ({ page, gateway }) => {
