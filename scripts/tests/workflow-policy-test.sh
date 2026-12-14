@@ -179,7 +179,7 @@ for agent_file in "$ROOT"/.codex/agents/*.toml; do
   ' "$ROOT/.claude/agents/$agent.md" "$agent" "$tools" "$model" || fail "Claude agent $agent drifted from its definition."
 done
 
-for shared_path in .claude/agents/pr-reviewer.md .claude/skills/develop-llm-gateway/SKILL.md; do
+for shared_path in .claude/settings.json .claude/agents/pr-reviewer.md .claude/skills/develop-llm-gateway/SKILL.md; do
   if git -C "$ROOT" check-ignore --quiet --no-index "$shared_path"; then
     fail "$shared_path must not be ignored."
   fi
@@ -187,6 +187,16 @@ done
 for private_path in .claude/settings.local.json .claude/worktrees/session/file .claude/other-local-state; do
   git -C "$ROOT" check-ignore --quiet --no-index "$private_path" || fail "$private_path must stay ignored."
 done
+
+node -e '
+  const settings = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+  const guard = "node \"$CLAUDE_PROJECT_DIR/scripts/agent-read-only-guard.mjs\" || exit 2";
+  const wired = (settings.hooks?.PreToolUse ?? []).some(entry => entry.matcher === "Bash"
+    && entry.hooks.some(hook => hook.type === "command" && hook.command === guard && !hook.async));
+  if (!wired || settings.disableAllHooks) process.exit(1);
+' "$ROOT/.claude/settings.json" || fail "the read-only agent shell guard is not wired."
+rg --fixed-strings --quiet 'node --test "$ROOT/scripts/tests/agent-read-only-guard-test.mjs"' "$ROOT/scripts/check.sh" ||
+  fail "the read-only agent guard tests must run in hygiene."
 
 for contract_file in \
   "$ROOT/AGENTS.md" \

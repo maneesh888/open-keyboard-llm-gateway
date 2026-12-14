@@ -23,6 +23,7 @@ public/admin/*.backup-*
 .claude/*
 !.claude/skills/
 !.claude/agents/
+!.claude/settings.json
 .claire/
 .ua/
 
