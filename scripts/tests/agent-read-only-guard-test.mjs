@@ -51,6 +51,10 @@ test('the registered hook command blocks read-only agents, and nothing else, eve
   assert.equal(run(input('pr-reviewer', 'git status')), 0);
   assert.equal(run(input('pr-reviewer', 'touch x')), 2);
   assert.equal(run(JSON.stringify(call('pr-reviewer', 'touch x'), null, 2)), 2);
+  // The guard's own block stands even where the fallback pattern would not match.
+  assert.equal(run(input('pr-reviewer', 'touch x').replace('pr-reviewer', 'pr\\u002dreviewer')), 2);
+  assert.equal(run('not json'), 0);
+  assert.equal(run('{"agent_type":"pr-reviewer",'), 2, 'unreadable input still blocks a read-only agent');
   const root = mkdtempSync(join(tmpdir(), 'guard-broken-'));
   try {
     const missing = join(root, 'missing');

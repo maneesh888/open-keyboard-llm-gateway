@@ -71,8 +71,13 @@ export function decide(input) {
 
 // An explicit flag, not a path comparison, selects hook mode: a mismatch must not exit 0 silently.
 if (process.argv.includes('--hook')) {
-  let reason;
-  try { reason = decide(JSON.parse(readFileSync(0, 'utf8'))); }
-  catch { reason = 'The read-only agent guard could not read the tool call.'; }
-  if (reason) { console.error(reason); process.exitCode = 2; }
+  // Exit 2 is a decision to block, which the hook command passes through. Any other failure,
+  // including unreadable input, leaves the hook command to block the read-only agents itself.
+  try {
+    const reason = decide(JSON.parse(readFileSync(0, 'utf8')));
+    if (reason) { console.error(reason); process.exitCode = 2; }
+  } catch {
+    console.error('The read-only agent guard could not read the tool call.');
+    process.exitCode = 3;
+  }
 }
