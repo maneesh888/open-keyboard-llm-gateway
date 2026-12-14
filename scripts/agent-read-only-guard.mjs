@@ -13,7 +13,7 @@ export const AGENT_PROGRAMS = Object.freeze({
   'work-package-planner': ['git'],
 });
 
-const GIT_SUBCOMMANDS = new Set(['blame', 'cat-file', 'diff', 'hash-object', 'log', 'ls-files', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'status']);
+const GIT_SUBCOMMANDS = new Set(['blame', 'cat-file', 'diff', 'grep', 'hash-object', 'log', 'ls-files', 'ls-tree', 'merge-base', 'rev-list', 'rev-parse', 'show', 'status']);
 const GH_SUBCOMMANDS = new Set(['pr checks', 'pr diff', 'pr list', 'pr view', 'run list', 'run view']);
 // Git options that write a file or start another program. Git accepts abbreviated long options.
 const UNSAFE_GIT_OPTIONS = ['--exec', '--ext-diff', '--filters', '--open-files-in-pager', '--output', '--textconv', '--upload-pack'];
@@ -54,6 +54,8 @@ export function allowed(agent, command) {
   const [subcommand, ...args] = argv.slice(argv[1] === '--no-pager' ? 2 : 1);
   if (!GIT_SUBCOMMANDS.has(subcommand)) return false;
   if (subcommand === 'hash-object' && args.some(arg => /^-[^-]*w/u.test(arg))) return false;
+  // git grep -O starts a program on the matched files; -O also hides in bundles such as -lOvim.
+  if (subcommand === 'grep' && args.some(arg => /^-[^-]*O/u.test(arg))) return false;
   return !args.some(arg => {
     const name = arg.split('=')[0];
     return name.length > 2 && name.startsWith('--') && UNSAFE_GIT_OPTIONS.some(option => option.startsWith(name));

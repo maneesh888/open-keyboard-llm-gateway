@@ -9,7 +9,7 @@ import { AGENT_PROGRAMS, allowed, decide } from '../agent-read-only-guard.mjs';
 const call = (agent_type, command) => ({ agent_type, tool_name: 'Bash', tool_input: { command } });
 
 test('read-only agents can inspect', () => {
-  for (const command of ['git rev-parse --show-toplevel', 'git status --short --branch', 'git --no-pager log --oneline -5', 'git diff --check origin/main...HEAD', 'git diff HEAD~1 --stat', 'git show "HEAD^{commit}" --stat', "git log --format='%H %s'", 'git hash-object AGENTS.md README.md', 'git merge-base origin/main HEAD']) {
+  for (const command of ['git rev-parse --show-toplevel', 'git status --short --branch', 'git --no-pager log --oneline -5', 'git diff --check origin/main...HEAD', 'git diff HEAD~1 --stat', 'git show "HEAD^{commit}" --stat', "git log --format='%H %s'", 'git hash-object AGENTS.md README.md', 'git grep -n agent_type', "git grep -l -E 'a|b' -- scripts", 'git merge-base origin/main HEAD']) {
     for (const agent of ['pr-reviewer', 'work-package-planner']) assert.equal(allowed(agent, command), true, command);
   }
   for (const command of ['gh pr view 35 --json state,headRefOid', 'gh pr checks 35 --required', 'gh pr diff 35', 'gh run view 1 --log']) {
@@ -20,7 +20,7 @@ test('read-only agents can inspect', () => {
 
 test('read-only agents cannot write, chain, expand or run other programs', () => {
   const blocked = [
-    'git commit -m x', 'git push', 'git add .', 'git checkout main', 'git reset --hard', 'git branch -D x', 'git stash', 'git config user.name x', 'git grep -Ovim x',
+    'git commit -m x', 'git push', 'git add .', 'git checkout main', 'git reset --hard', 'git branch -D x', 'git stash', 'git config user.name x', 'git grep -Ovim x', 'git grep -lOvim x', 'git grep -O x', 'git grep --open-files-in-pager=vim x', 'git grep --textconv x',
     'git -c core.pager=touch log', 'git -C /tmp status', 'git diff --output=out.txt', 'git log --outp=out.txt', 'git show --ext-diff HEAD', 'git cat-file --filters HEAD:x', 'git diff --textconv',
     'git hash-object -w AGENTS.md', 'git hash-object -tblob -w x', 'git status; rm -rf .', 'git status && touch x', 'git status | tee x', 'git log > x', 'git log < x',
     'git show $(touch x)', 'git show `touch x`', 'git log --format="$(touch x)"', 'git status\ntouch x', 'git status &', 'git diff =(touch x)', 'git status \\', 'git log "unterminated',
