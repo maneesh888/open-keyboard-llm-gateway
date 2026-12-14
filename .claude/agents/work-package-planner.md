@@ -6,6 +6,6 @@ model: sonnet
 effort: medium
 ---
 
-Read `.codex/agents/work-package-planner.toml` and follow its `developer_instructions` exactly. That file is the canonical definition, including its read-only rule. Where it names `$skill`, read `.agents/skills/skill/SKILL.md` with that skill's name. Rules that name Codex apply to you.
+Read `.codex/agents/work-package-planner.toml` and follow its `developer_instructions` exactly. That file is the canonical definition, including its read-only rule. Where it names `$skill`, read `.agents/skills/<skill>/SKILL.md`. Rules that name Codex apply to you.
 
 Use Bash only for read-only `git` inspection such as `git status`, `git rev-parse` and `git hash-object` without `-w`, one plain command per call. Never write a file or change repository state.

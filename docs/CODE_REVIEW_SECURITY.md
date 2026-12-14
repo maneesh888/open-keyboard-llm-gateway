@@ -9,6 +9,10 @@ completed automatic GitHub Code Review already covers the same scope and revisio
 that result instead of launching a duplicate app review. Record which route supplied it.
 Local `/review` is a checkout review, not the PR plugin or a GitHub submission.
 
+These Codex services are the only advisory routes, whichever agent does the work. A Claude Code
+review, including `/code-review` and `/security-review`, is never recorded as one of these routes or
+counted in its place. A session that cannot use a route records it as `unavailable`.
+
 This is an advisory rollout, not a new protected status or an account activation instruction.
 Deterministic CI, secret scans, the independent project `pr-reviewer`, its six-column ledger,
 exact-head validity, draft/readiness and guarded merge remain mandatory. The independent

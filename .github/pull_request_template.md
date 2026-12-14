@@ -68,7 +68,8 @@
 <!-- Human: only after explicit repository-owner authorization naming the current full SHA. Keep every -->
 <!-- UNVERIFIED row and proof gap. Human authorization never overrides security, authn/authz, credentials, -->
 <!-- data loss, API/proxy contracts, failed mandatory gates, conflicts, requested changes, unresolved -->
-<!-- threads, secret controls, or branch protection. Required evidence value is the exact phrase below. -->
+<!-- threads, secret controls, or branch protection. On the human route, "Human approval evidence" must be exactly: -->
+<!-- explicit repository-owner approval for this exact head in the active agent session -->
 - Merge authorization route: pending
 - Human approval status: pending
 - Human-approved head: pending

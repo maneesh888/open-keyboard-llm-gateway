@@ -141,6 +141,10 @@ rg --quiet '^sandbox_mode = "read-only"$' "$ROOT/.codex/agents/work-package-plan
 rg --quiet '^sandbox_mode = "read-only"$' "$ROOT/.codex/agents/pr-reviewer.toml" ||
   fail "pr-reviewer must remain read-only."
 
+for branch_prefix in 'codex/<session-slug>' 'claude/<session-slug>'; do
+  rg --fixed-strings --quiet "$branch_prefix" "$ROOT/AGENTS.md" || fail "AGENTS.md must allow $branch_prefix branches."
+done
+
 # Claude Code support sits beside the canonical .agents/ and .codex/ files.
 rg --line-regexp --fixed-strings --quiet '@AGENTS.md' "$ROOT/CLAUDE.md" || fail "CLAUDE.md must import the canonical AGENTS.md policy."
 

@@ -198,6 +198,15 @@ rejects(
   () => parse(humanBody().replace("- Non-overridable blockers: none", "- Non-overridable blockers: authentication bypass")),
   /No authorization route may override/u,
 );
+rejects(
+  "human authorization evidence in any other wording fails closed",
+  () => parse(humanBody().replace("active agent session", "active Codex task")),
+  /missing or was inferred/u,
+);
+assert.ok(
+  fs.readFileSync(path.join(testRoot, "..", "..", ".github", "pull_request_template.md"), "utf8").includes(`<!-- ${HUMAN_AUTHORIZATION_EVIDENCE} -->`),
+  "the PR template must show the exact human authorization evidence value",
+);
 
 {
   const failedChecks = clone(checkRuns);
