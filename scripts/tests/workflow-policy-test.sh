@@ -194,9 +194,9 @@ done
 
 node -e '
   const settings = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
-  const guard = "node \"$CLAUDE_PROJECT_DIR/scripts/agent-read-only-guard.mjs\" || exit 2";
+  const guard = "node \"$CLAUDE_PROJECT_DIR/scripts/agent-read-only-guard.mjs\" --hook";
   const wired = (settings.hooks?.PreToolUse ?? []).some(entry => entry.matcher === "Bash"
-    && entry.hooks.some(hook => hook.type === "command" && hook.command === guard && !hook.async));
+    && entry.hooks.some(hook => hook.type === "command" && hook.command.includes(guard) && !hook.async));
   if (!wired || settings.disableAllHooks) process.exit(1);
 ' "$ROOT/.claude/settings.json" || fail "the read-only agent shell guard is not wired."
 rg --fixed-strings --quiet 'node --test "$ROOT/scripts/tests/agent-read-only-guard-test.mjs"' "$ROOT/scripts/check.sh" ||

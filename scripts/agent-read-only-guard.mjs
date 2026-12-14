@@ -2,8 +2,7 @@
 // Claude Code PreToolUse guard for the read-only project agents, wired in .claude/settings.json.
 // Their tool lists already exclude Edit and Write. This limits what their shell can run.
 // It is a command allowlist, not an operating-system sandbox.
-import { readFileSync, realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 // Every read-only agent is listed, so one that later gains Bash is still restricted.
 export const AGENT_PROGRAMS = Object.freeze({
@@ -49,7 +48,9 @@ export function words(command) {
 export function allowed(agent, command) {
   const argv = words(command);
   if (!argv || !AGENT_PROGRAMS[agent]?.includes(argv[0])) return false;
-  if (argv[0] === 'gh') return GH_SUBCOMMANDS.has(`${argv[1]} ${argv[2]}`);
+  // --web starts a browser and --watch never returns.
+  if (argv[0] === 'gh') return GH_SUBCOMMANDS.has(`${argv[1]} ${argv[2]}`)
+    && !argv.slice(3).some(arg => /^(?:--(?:web|watch)(?:=|$)|-[^-]*w)/u.test(arg));
   const [subcommand, ...args] = argv.slice(argv[1] === '--no-pager' ? 2 : 1);
   if (!GIT_SUBCOMMANDS.has(subcommand)) return false;
   if (subcommand === 'hash-object' && args.some(arg => /^-[^-]*w/u.test(arg))) return false;
@@ -68,7 +69,8 @@ export function decide(input) {
   return `${agent} is read-only. ${programs.length ? `Allowed: one plain read-only ${programs.join(' or ')} command per call.` : 'It has no shell access.'}`;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// An explicit flag, not a path comparison, selects hook mode: a mismatch must not exit 0 silently.
+if (process.argv.includes('--hook')) {
   let reason;
   try { reason = decide(JSON.parse(readFileSync(0, 'utf8'))); }
   catch { reason = 'The read-only agent guard could not read the tool call.'; }
