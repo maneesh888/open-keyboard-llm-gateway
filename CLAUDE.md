@@ -1,5 +1,17 @@
 # LLM Gateway
 
+`AGENTS.md`, imported below, is the canonical policy. It is shared with Codex, as are `.agents/` and `.codex/`, so change skills and agents there.
+
+@AGENTS.md
+
+## Claude Code
+- Every rule that names Codex applies to Claude Code too.
+- `$name` means the project skill `name`. `.claude/skills/` points at `.agents/skills/`. `plan-llm-gateway-work-package` runs only when the user calls it; the planner subagent reads its file by path.
+- The agents `AGENTS.md` names are subagents in `.claude/agents/`, each following its `.codex/agents/` file. When `AGENTS.md` routes to one, that counts as the user asking for it. Start `pr-reviewer` by name, never as a fork of the implementation session.
+- Models: Opus for review and product copy, Sonnet for planning and usability audits, Haiku for bounded lookup. The models named in `docs/DEVELOPMENT_WORKFLOW.md` are the Codex ones.
+- Read-only is weaker here than in Codex. No subagent has Edit or Write, and `gateway-explorer`, `gateway-product-copy` and `gateway-ui-auditor` have no shell. `pr-reviewer` and `work-package-planner` have Bash and are held to read-only by instruction and the session's permission rules, not by a sandbox.
+- A new skill or agent needs its link or wrapper in `.claude/`; the workflow policy test checks the existing ones.
+
 ## What
 API gateway for Ollama with API key auth, rate limiting, logging.
 TypeScript + Hono + Vitest + Docker.
