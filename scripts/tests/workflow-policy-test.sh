@@ -92,6 +92,7 @@ rg --fixed-strings --quiet '/ui/semantic-operations.json' "$ROOT/scripts/docker-
   fail "the Docker smoke no longer checks the pinned semantic operation catalog route."
 
 for required_path in \
+  CLAUDE.md \
   .agents/skills/develop-llm-gateway/SKILL.md \
   .agents/skills/plan-llm-gateway-work-package/SKILL.md \
   .agents/skills/review-verify-merge-pr/SKILL.md \
@@ -131,7 +132,7 @@ if rg --fixed-strings --quiet 'Ollama/Apfel/Codex' "$ROOT/.github/pull_request_t
   fail "the pull request template still names the removed Codex provider."
 fi
 
-if rg --quiet 'TODO|\[TODO' "$ROOT/.agents" "$ROOT/.codex"; then
+if rg --no-ignore --quiet 'TODO|\[TODO' "$ROOT/.agents" "$ROOT/.codex" "$ROOT/.claude/skills" "$ROOT/.claude/agents"; then
   fail "repository skills or agents still contain placeholders."
 fi
 
@@ -139,6 +140,67 @@ rg --quiet '^sandbox_mode = "read-only"$' "$ROOT/.codex/agents/work-package-plan
   fail "work-package-planner must remain read-only."
 rg --quiet '^sandbox_mode = "read-only"$' "$ROOT/.codex/agents/pr-reviewer.toml" ||
   fail "pr-reviewer must remain read-only."
+
+for branch_prefix in 'codex/<session-slug>' 'claude/<session-slug>'; do
+  rg --fixed-strings --quiet "$branch_prefix" "$ROOT/AGENTS.md" || fail "AGENTS.md must allow $branch_prefix branches."
+done
+
+# Claude Code support sits beside the canonical .agents/ and .codex/ files.
+rg --line-regexp --fixed-strings --quiet '@AGENTS.md' "$ROOT/CLAUDE.md" || fail "CLAUDE.md must import the canonical AGENTS.md policy."
+
+for skill_file in "$ROOT"/.agents/skills/*/SKILL.md; do
+  skill="$(basename "$(dirname "$skill_file")")"
+  claude_skill="$ROOT/.claude/skills/$skill/SKILL.md"
+  if rg --quiet '^  allow_implicit_invocation: false$' "$ROOT/.agents/skills/$skill/agents/openai.yaml" 2>/dev/null; then
+    [[ -f "$claude_skill" && ! -L "$claude_skill" ]] || fail "Claude skill $skill must be its own explicit-invocation file."
+    rg --line-regexp --fixed-strings --quiet 'disable-model-invocation: true' "$claude_skill" ||
+      fail "Claude skill $skill must stay explicit-invocation only."
+    rg --fixed-strings --quiet ".agents/skills/$skill/SKILL.md" "$claude_skill" || fail "Claude skill $skill lost its canonical source."
+  else
+    [[ -L "$claude_skill" && "$(readlink "$claude_skill")" == "../../../.agents/skills/$skill/SKILL.md" ]] ||
+      fail "Claude skill $skill must link to its canonical file."
+  fi
+done
+
+for agent_file in "$ROOT"/.codex/agents/*.toml; do
+  agent="$(basename "$agent_file" .toml)"
+  case "$agent" in
+    gateway-explorer) tools='Read, Grep, Glob'; model=haiku ;;
+    gateway-product-copy) tools='Read, Grep, Glob'; model=opus ;;
+    gateway-ui-auditor) tools='Read, Grep, Glob'; model=sonnet ;;
+    pr-reviewer) tools='Read, Grep, Glob, Bash'; model=opus ;;
+    work-package-planner) tools='Read, Grep, Glob, Bash'; model=sonnet ;;
+    *) fail "$agent has no expected Claude Code tools and model." ;;
+  esac
+  # Extra frontmatter such as permissionMode, memory or mcpServers could widen access.
+  ruby -ryaml -e '
+    path, name, tools, model = ARGV
+    match = File.read(path).match(/\A---\n(.*?)\n---\n/m) or abort
+    meta = YAML.safe_load(match[1])
+    abort unless (meta.keys - %w[name description tools model effort]).empty?
+    abort unless [meta["name"], meta["tools"], meta["model"]] == [name, tools, model]
+    abort unless match.post_match.include?("`.codex/agents/#{name}.toml`")
+  ' "$ROOT/.claude/agents/$agent.md" "$agent" "$tools" "$model" || fail "Claude agent $agent drifted from its definition."
+done
+
+for shared_path in .claude/settings.json .claude/agents/pr-reviewer.md .claude/skills/develop-llm-gateway/SKILL.md; do
+  if git -C "$ROOT" check-ignore --quiet --no-index "$shared_path"; then
+    fail "$shared_path must not be ignored."
+  fi
+done
+for private_path in .claude/settings.local.json .claude/worktrees/session/file .claude/other-local-state; do
+  git -C "$ROOT" check-ignore --quiet --no-index "$private_path" || fail "$private_path must stay ignored."
+done
+
+node -e '
+  const settings = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+  const guard = "node \"$CLAUDE_PROJECT_DIR/scripts/agent-read-only-guard.mjs\" --hook";
+  const wired = (settings.hooks?.PreToolUse ?? []).some(entry => entry.matcher === "Bash"
+    && entry.hooks.some(hook => hook.type === "command" && hook.command.includes(guard) && !hook.async));
+  if (!wired || settings.disableAllHooks) process.exit(1);
+' "$ROOT/.claude/settings.json" || fail "the read-only agent shell guard is not wired."
+rg --fixed-strings --quiet 'node --test "$ROOT/scripts/tests/agent-read-only-guard-test.mjs"' "$ROOT/scripts/check.sh" ||
+  fail "the read-only agent guard tests must run in hygiene."
 
 for contract_file in \
   "$ROOT/AGENTS.md" \

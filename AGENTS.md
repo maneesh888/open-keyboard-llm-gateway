@@ -8,7 +8,7 @@ Use this workflow for gateway implementation, tests, Docker validation, CI, inde
 
 1. Resolve the repository root with `git rev-parse --show-toplevel` and inspect `git status --short --branch` before edits.
 2. Preserve unrelated user or agent changes. Never clean, restage, or revert files outside the current task.
-3. Before authorized coding, fetch the configured remote and create an isolated `codex/<session-slug>` worktree from fresh `origin/main`, unless the user explicitly selects another base or the current checkout. Stop on fetch failure; do not silently use a stale base. Preserve the integration checkout even when clean.
+3. Before authorized coding, fetch the configured remote and create an isolated worktree from fresh `origin/main` on a `codex/<session-slug>` (Codex) or `claude/<session-slug>` (Claude Code) branch, unless the user explicitly selects another base or the current checkout. Stop on fetch failure; do not silently use a stale base. Preserve the integration checkout even when clean.
 4. Treat an existing dirty file as in scope only when the user explicitly assigns it or the requested workflow necessarily includes it.
 5. If the user requests planning or asks what to do next, invoke the read-only `work-package-planner`; it uses `$plan-llm-gateway-work-package`.
 6. For a clear implementation request, use `$develop-llm-gateway` and keep an internal work order: objective, affected surfaces, out-of-scope behavior, verification, and publish authority.

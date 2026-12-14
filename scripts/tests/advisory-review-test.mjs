@@ -16,7 +16,7 @@ test('failed, pending and unavailable are valid statuses but never clean reviews
   }
 });
 test('stale revisions, invented statuses, missing inspection and unsupported dispositions fail', () => {
-  for (const patch of [{ head: 'c'.repeat(40) }, { base: 'c'.repeat(40) }, { status: 'clean' }, { inspected: false }, { privateReport: '' }, { reason: '' }, { route: 'project-reviewer' }, { findings: [{ id: 'F1', disposition: 'waived', evidence: 'none' }] }]) assert.throws(() => validateAdvisory({ ...record(), ...patch }, expected));
+  for (const patch of [{ head: 'c'.repeat(40) }, { base: 'c'.repeat(40) }, { status: 'clean' }, { inspected: false }, { privateReport: '' }, { reason: '' }, { route: 'project-reviewer' }, { route: 'claude-code-review' }, { findings: [{ id: 'F1', disposition: 'waived', evidence: 'none' }] }]) assert.throws(() => validateAdvisory({ ...record(), ...patch }, expected));
   const finding = { id: 'F1', disposition: 'fixed', evidence: 'Regression reference' };
   assert.throws(() => validateAdvisory({ ...record(), findings: [finding, finding] }, expected));
   for (const placeholder of ['pending', 'none', 'unknown']) {

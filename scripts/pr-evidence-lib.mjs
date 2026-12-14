@@ -3,7 +3,7 @@ import fs from "node:fs";
 export const PROJECT_REVIEWER_MARKER =
   "project pr-reviewer (read-only, no inherited conversation)";
 export const HUMAN_AUTHORIZATION_EVIDENCE =
-  "explicit repository-owner approval for this exact head in the active Codex task";
+  "explicit repository-owner approval for this exact head in the active agent session";
 export const REQUIRED_TECHNICAL_CONTEXT = "Required checks";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;

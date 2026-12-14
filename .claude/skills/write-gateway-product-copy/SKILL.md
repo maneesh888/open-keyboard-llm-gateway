@@ -1,0 +1,1 @@
+../../../.agents/skills/write-gateway-product-copy/SKILL.md

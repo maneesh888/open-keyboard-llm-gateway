@@ -15,7 +15,7 @@ const proof = () => ({ version: 1, head, provider: 'ollama', targetDigest: targe
 const body = () => `- Workflow live proof: ${JSON.stringify(proof())}\n- Workflow browser proof: observed:${head}:local-reviewed-artifact`;
 
 test('impact routes runtime and browser changes, including deleted/renamed files', () => {
-  assert.deepEqual(classifyPaths(['README.md', '.agents/skills/audit-gateway-ui/SKILL.md']), { live: false, browser: false });
+  assert.deepEqual(classifyPaths(['README.md', 'CLAUDE.md', '.claude/agents/pr-reviewer.md', '.claude/skills/audit-gateway-ui/SKILL.md', '.agents/skills/audit-gateway-ui/SKILL.md']), { live: false, browser: false });
   for (const path of ['src/proxy/ollama.ts', 'src/new-runtime.ts', 'package-lock.json', 'Dockerfile', 'Vendor/semantic-prompt-contract', 'scripts/live-proof-lib.mjs', 'scripts/check-live.mjs']) assert.equal(classifyPaths([path]).live, true);
   assert.deepEqual(classifyPaths(['public/admin/index.html']), { live: false, browser: true });
   assert.deepEqual(classifyPaths(['src/server.ts']), { live: true, browser: true });

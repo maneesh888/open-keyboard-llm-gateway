@@ -17,9 +17,13 @@ config/*.backup*
 public/admin/*.bak-*
 public/admin/*.backup-*
 
-# Agent/private workspace artifacts
+# Agent/private workspace artifacts. Claude Code skills and agents are tracked;
+# everything else under .claude/ stays ignored.
 .agent/
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/agents/
+!.claude/settings.json
 .claire/
 .ua/
 
